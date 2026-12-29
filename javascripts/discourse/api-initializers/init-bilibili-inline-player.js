@@ -5168,7 +5168,8 @@ function supportsExpandReader(parsed) {
   const supportedSource =
     (parsed?.kind === "marxists" && parsed.contentType === "document") ||
     (parsed?.kind === "rdfz-blog" && getBooleanSetting("enable_rdfz_blog_inline", false)) ||
-    (parsed?.kind === "zhihu" && getBooleanSetting("enable_zhihu_summary", false));
+    (parsed?.kind === "zhihu" && parsed.contentType === "answer" &&
+      parsed.questionId && parsed.answerId && getBooleanSetting("enable_zhihu_summary", false));
 
   return Boolean(
     supportedSource &&

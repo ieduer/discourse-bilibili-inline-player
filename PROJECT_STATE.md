@@ -5,6 +5,7 @@ Last reviewed: 2026-12-29 (UTC)
 ## 0.22.2 Zhihu summary fallback candidate
 
 - Preserve the post title when the reader supplies only a type label.
+  Only links with both question and answer IDs can make a request.
   A failed lookup restores the source link, local description and focus.
   The backend remains opt-in and the accepted release is still 0.22.1.
   Do not enable summaries until the applicable official lookups are verified.

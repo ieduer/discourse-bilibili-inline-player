@@ -140,7 +140,7 @@ function harness(overrides = {}) {
 
 const READING_LINKS = [
   "https://mp.weixin.qq.com/s/AbCdEfGhIjKlMnOp",
-  "https://www.zhihu.com/question/123456789",
+  "https://www.zhihu.com/question/123456789/answer/987654321",
   "https://studenta.rdfz.net/p/hello-world",
   "https://www.marxists.org/chinese/marx/1848/manifesto.htm",
 ];
@@ -594,4 +594,18 @@ test("missing or mismatched Zhihu summaries restore the source card and keyboard
     assert.equal(card.querySelector('[role="status"]').textContent, "暂无摘要，可打开知乎原文。");
     assert.equal(h.requests.length, 1);
   }
+});
+
+test("questions, standalone answer IDs and columns never consume a reader request", async () => {
+  const h = harness(CONFIGURED);
+  const urls = ["https://www.zhihu.com/question/123", "https://www.zhihu.com/answer/456",
+    "https://zhuanlan.zhihu.com/p/123"];
+  const cards = buildCards(h.api, urls);
+  for (const card of cards) h.document.body.appendChild(card);
+  await h.settle();
+  for (const [index, card] of cards.entries()) {
+    assert.equal(card.querySelector(".bilibili-inline-player__zhihu-source").getAttribute("href"), urls[index]);
+    assert.equal(await h.api.fetchReaderView(urls[index]), null);
+  }
+  assert.deepEqual(h.requests, []);
 });

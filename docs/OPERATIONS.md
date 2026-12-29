@@ -766,7 +766,7 @@ reload as needed and verify:
    focus.
 7. Reader failure control: source card/link remains and an accessible error status appears.
 8. Reduced-motion removes loading animation.
-9. An exact-ID Zhihu question/answer/article renders a clearly labelled summary
+9. A Zhihu answer link with both IDs renders a clearly labelled summary
    with a permanent original link; missing-secret, auth, rate, timeout, malformed,
    and no-match failures retain the original source card.
 10. Representative bilibili, NetEase, QQ Music, Xiaohongshu, and Marxists links
@@ -911,7 +911,8 @@ revert to 0.22.0 and the normal guarded import, preserving effective settings.
 
 ## 0.22.2 Zhihu summary fallback candidate
 
-Test successful and rejected reader responses separately. A rejected response
+Keep questions, standalone answer IDs and articles as source cards without a
+request. Test successful and rejected reader responses separately. A rejected response
 must restore the original source card, keyboard focus when applicable, and a
 screen reader announcement. Check wrong IDs, a wrong parent question, missing
 results, throttling, backend failure, and the fifth concurrent lookup. Only an

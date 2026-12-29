@@ -118,7 +118,7 @@ enable_short_link_resolution:
 enable_zhihu_summary:
   default: false
   type: bool
-  description: Show a bounded summary for exact Zhihu question, answer, or article links through your configured reader service (requires enable_expand_reader and expand_reader_endpoint). Off by default; disabled links stay source cards.
+  description: Show official Zhihu answer summaries only for links containing both question and answer IDs through your configured reader service (requires enable_expand_reader and expand_reader_endpoint). Off by default; disabled links stay source cards.
 
 enable_rdfz_blog_inline:
   default: false

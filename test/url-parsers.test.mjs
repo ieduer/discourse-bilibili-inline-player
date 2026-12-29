@@ -1733,7 +1733,11 @@ test("documents route through the shared expand-reader service, media does not",
   assert.equal(supportsExpandReader(document), true);
   assert.equal(supportsExpandReader(audio), false, "audio already plays natively");
   assert.equal(supportsExpandReader(download), false, "a download has no reading view");
-  const zhihu = parseBilibiliUrl("https://www.zhihu.com/question/123");
+  const zhihu = parseBilibiliUrl("https://www.zhihu.com/question/123/answer/456");
+  for (const url of ["https://www.zhihu.com/question/123", "https://www.zhihu.com/answer/456",
+    "https://zhuanlan.zhihu.com/p/123", "https://www.zhihu.com/p/123"]) {
+    assert.equal(supportsExpandReader(parseBilibiliUrl(url)), false, url);
+  }
 
   assert.equal(supportsExpandReader(zhihu), true, "Zhihu uses summary-only reader output");
   assert.equal(getFooterMeta(zhihu), "知乎官方摘要经阅读服务展开 · 完整内容请打开原文");
