@@ -2007,6 +2007,8 @@ test("Zhihu reader output must remain summary-only and match exact type and ID",
   };
 
   assert.equal(isMatchingReaderView(exact, parsed), true);
+  assert.equal(resolveReaderViewTitle({ ...exact, title: "知乎回答" }, parsed, "已有标题"), "已有标题");
+  assert.equal(resolveReaderViewTitle({ ...exact, title: "原文标题" }, parsed, "已有标题"), "原文标题");
   assert.equal(isMatchingReaderView({ ...exact, summaryOnly: false }, parsed), false);
   assert.equal(isMatchingReaderView({ ...exact, contentType: "question" }, parsed), false);
   assert.equal(isMatchingReaderView({ ...exact, contentId: "789013" }, parsed), false);

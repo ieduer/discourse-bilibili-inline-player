@@ -571,3 +571,27 @@ test("explicit third-party services preserve archive rendering, reader responses
   assert.equal((await h.api.fetchBilibiliShortLinkResolution("https://b23.tv/AbCdE12")).provider, "bilibili");
   assert.deepEqual(ownerRequests(h.requests), []);
 });
+
+test("missing or mismatched Zhihu summaries restore the source card and keyboard focus", async () => {
+  const url = "https://www.zhihu.com/question/13/answer/2117412354967201462";
+  for (const response of [reply(404), reply(429), reply(503), reply(200, {
+    ok: true, provider: "zhihu", summaryOnly: true, contentType: "answer",
+    contentId: "2117412354967201463", url, html: "<p>Wrong answer</p>",
+  })]) {
+    const h = harness(CONFIGURED);
+    h.responses.push(response);
+    const [card] = buildCards(h.api, [url]);
+    h.document.body.appendChild(card);
+    card.querySelector(".bilibili-inline-player__footer-link").focus();
+    await h.settle();
+    const link = card.querySelector(".bilibili-inline-player__zhihu-source");
+    assert.equal(link?.getAttribute("href"), url);
+    assert.equal(h.document.activeElement, link);
+    assert.equal(card.querySelectorAll("a").length, 1);
+    assert.equal(card.querySelector(".bilibili-inline-player__footer-meta"), null);
+    assert.equal(card.querySelector(".bilibili-inline-player__reader-pane"), null);
+    assert.equal(card.querySelector(".bilibili-inline-player__reading-status--error"), null);
+    assert.equal(card.querySelector('[role="status"]').textContent, "暂无摘要，可打开知乎原文。");
+    assert.equal(h.requests.length, 1);
+  }
+});

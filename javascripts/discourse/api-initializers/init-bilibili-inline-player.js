@@ -5546,6 +5546,14 @@ function buildReaderPane(wrapper, view, resolvedTitle = "") {
   const fragment = sanitizeReaderFragment(view.html, sourceUrl, idPrefix);
   const comments = isStudentBlog ? buildRdfzBlogComments(view, sourceUrl, idPrefix) : null;
 
+  // The official summary may repeat the card's heading or its type label.
+  const first = isZhihuSummary && fragment?.firstElementChild;
+  if (first && first.matches("p") && first.firstElementChild?.matches("strong:only-child") &&
+      first.nextElementSibling && normalizeTitleText(first.textContent) === view.title &&
+      (view.title === resolvedTitle || isZhihuTypeLabel(view.title))) {
+    first.remove();
+  }
+
   /* A student blog post can legitimately be one photograph, or a short note
      whose replies are the substance; those must not be mistaken for an empty
      reading view. */
@@ -5774,9 +5782,16 @@ function isMatchingReaderView(view, parsed) {
   );
 }
 
+function isZhihuTypeLabel(title) {
+  return /^(?:知乎回答|知乎文章|知乎问题|知乎专栏)$/u.test(title);
+}
+
 function resolveReaderViewTitle(view, parsed, fallbackTitle = "") {
   const title = cleanProviderTitle(view?.title || "", parsed);
 
+  if (parsed?.provider === "zhihu" && isZhihuTypeLabel(title)) {
+    return normalizeTitleText(fallbackTitle);
+  }
   if (title && !isGenericTitle(title)) {
     return title;
   }
@@ -5816,12 +5831,26 @@ async function expandThroughReader(wrapper) {
   const pane = view ? buildReaderPane(wrapper, view, resolvedTitle) : null;
 
   if (!pane) {
+    if (state.parsed.provider === "zhihu") {
+      // A miss is a normal outcome. Keep the original post metadata and
+      // replace the summary footer without moving focus away from the link.
+      const focused = document.activeElement === wrapper.querySelector(".bilibili-inline-player__footer-link");
+      wrapper.replaceChildren();
+      buildZhihuSourceCard(wrapper, state);
+      if (status) {
+        status.className = "bilibili-inline-player__source-status";
+        wrapper.appendChild(status);
+        status.textContent = "暂无摘要，可打开知乎原文。";
+      }
+      if (focused) {
+        wrapper.querySelector(".bilibili-inline-player__zhihu-source")?.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (status) {
-      status.textContent = state.parsed.provider === "zhihu"
-        ? "知乎摘要暂时无法读取，请使用下方链接打开原文。"
-        : state.parsed.provider === "rdfz-blog"
-          ? "全文暂时无法展开，请使用下方链接打开这篇博客。"
-          : "原文暂时无法展开，请使用下方链接打开原站。";
+      status.textContent = state.parsed.provider === "rdfz-blog"
+        ? "全文暂时无法展开，请使用下方链接打开这篇博客。"
+        : "原文暂时无法展开，请使用下方链接打开原站。";
       status.classList.add("bilibili-inline-player__reading-status--error");
     }
     return;

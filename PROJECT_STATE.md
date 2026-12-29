@@ -2,6 +2,13 @@
 
 Last reviewed: 2026-12-29 (UTC)
 
+## 0.22.2 Zhihu summary fallback candidate
+
+- Preserve the post title when the reader supplies only a type label.
+  A failed lookup restores the source link, local description and focus.
+  The backend remains opt-in and the accepted release is still 0.22.1.
+  Do not enable summaries until the applicable official lookups are verified.
+
 ## 0.22.1 Music players on post redraw
 
 - A redraw of the same post can discard the clicked player and show the play

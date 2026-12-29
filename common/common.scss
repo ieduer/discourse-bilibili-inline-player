@@ -672,6 +672,16 @@
   color: color-mix(in srgb, #2575ed 62%, var(--bili-card-fg));
 }
 
+/* The original link stays visible. Announce the result of a pending read. */
+.bilibili-inline-player__source-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .bilibili-inline-player .bilibili-inline-player__zhihu-source {
   display: flex;
   align-items: center;

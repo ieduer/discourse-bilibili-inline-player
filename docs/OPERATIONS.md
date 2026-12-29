@@ -908,3 +908,15 @@ with a QQ Music song and a cached NetEase short link in a controlled fixture.
 Browsers without Element.moveBefore keep the original click-only behavior.
 The component has no persistent playback history. Roll back through a tested
 revert to 0.22.0 and the normal guarded import, preserving effective settings.
+
+## 0.22.2 Zhihu summary fallback candidate
+
+Test successful and rejected reader responses separately. A rejected response
+must restore the original source card, keyboard focus when applicable, and a
+screen reader announcement. Check wrong IDs, a wrong parent question, missing
+results, throttling, backend failure, and the fifth concurrent lookup. Only an
+exact official excerpt can open the reader pane. Verify one title and an
+original link on both narrow and wide screens. Do not send the post text or
+credentials to the reader. Keep the switch off until the receiving service
+has passed its own live acceptance. Disable only the Zhihu switch for immediate
+containment and use the normal reviewed revert procedure for theme rollback.
