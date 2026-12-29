@@ -1,6 +1,16 @@
 # Project state
 
-Last reviewed: 2026-10-14 (UTC)
+Last reviewed: 2026-12-29 (UTC)
+
+## 0.22.0 Music activation and Zhihu links
+
+- NetEase and QQ Music players wait for explicit activation. Title lookup and
+  automatic expansion no longer replace the play button with a silent iframe.
+- With summaries disabled, Zhihu renders a single source link with local text
+  or an identifier. No request is issued for a summary. Production acceptance
+  of the official summary service is separate.
+- Previous release 0.21.1 at `9891405`. The operator records installation,
+  settings and rollback evidence separately from source publication.
 
 ## 0.21.1 Office fixture import correction
 

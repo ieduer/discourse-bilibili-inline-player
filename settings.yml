@@ -11,7 +11,7 @@ autoplay_on_click:
 auto_expand_embeds:
   default: true
   type: bool
-  description: Show eligible inline players and readers immediately. Bilibili always requires a click before loading its player. Other automatic media embeds use non-autoplay URLs where available; disable to restore click-to-expand cards.
+  description: Show eligible inline players and readers immediately. Bilibili, NetEase and QQ Music players wait for a click. Other automatic media embeds use non-autoplay URLs where available; disable to restore click-to-expand cards.
 
 max_embeds_per_post:
   default: 4

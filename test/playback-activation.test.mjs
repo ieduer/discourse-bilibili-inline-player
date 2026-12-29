@@ -46,11 +46,11 @@ class Element {
   click() { return this.disabled ? undefined : this.listeners.click?.(); }
 }
 
-function harness(settings = {}) {
+function harness(settings = {}, userAgent = "") {
   const createdFrames = [];
   const opened = [];
   const context = {
-    URL, URLSearchParams, console, settings,
+    URL, URLSearchParams, console, settings, navigator: { userAgent },
     ...documentPreviewBindings,
     apiInitializer: (callback) => callback,
     document: {
@@ -66,17 +66,18 @@ function harness(settings = {}) {
     .replace("export default apiInitializer((api) => {", "const themeInitializer = apiInitializer((api) => {")
     .concat(`
       fetchVideoInfo = async () => { throw new Error("Fixture metadata unavailable"); };
-      globalThis.api = { buildWrapper, buildIframeUrl, buildNoAutoplayIframeUrl,
+      fetchQQMusicSongInfo = async () => { throw new Error("No metadata"); };
+      globalThis.api = { maybeResolveMusicPreviewMetadata, getFallbackTitle, buildMetadata, buildWrapper, buildIframeUrl, buildNoAutoplayIframeUrl,
         parseBilibiliUrl, autoExpandWrapper, wrapperState };
     `), context);
-  function card(url) {
+  function card(url, placeholder = false) {
     const parsed = context.api.parseBilibiliUrl(url);
     assert.ok(parsed, url);
     // A known cid exercises the existing direct-player fallback when metadata
     // is unavailable, without any request to Bilibili in this test suite.
     if (parsed.kind === "video") { parsed.cid ||= "12345"; }
     return context.api.buildWrapper({
-      parsed, title: "Playback fixture", canonicalUrl: parsed.canonicalUrl,
+      parsed, title: placeholder ? context.api.getFallbackTitle(parsed) : "Playback fixture", canonicalUrl: parsed.canonicalUrl,
       metaLine: "fixture", environmentRisk: { level: "none" },
     });
   }
@@ -161,4 +162,82 @@ test("no-autoplay retry removes permission and keeps identity without creating a
   assert.equal(frame.allow, "fullscreen; picture-in-picture");
   assert.equal(retry.disabled, true);
   assert.equal(h.createdFrames.length, 1);
+});
+
+const music = [
+  ["https://music.163.com/song/123/", "auto", "id", "123"],
+  ["https://music.163.com/#/playlist?id=345", "auto", "id", "345"],
+  ["https://music.163.com/album?id=456", "auto", "id", "456"],
+  ["https://music.163.com/program?id=21", "auto", "id", "21"],
+  ["https://music.163.com/djradio?id=42", "auto", "id", "42"],
+  ["https://music.163.com/outchain/player?type=2&id=45&auto=0", "auto", "id", "45"],
+  ["https://i.y.qq.com/v8/playsong.html?songid=56", "autoplay", "songid", "56"],
+  ["https://y.qq.com/n/ryqq/songDetail/AbcDef123", "autoplay", "songmid", "AbcDef123"],
+];
+
+for (const [url, flag, key, id] of music) {
+  test(`music waits for activation, even with missing metadata: ${url}`, async () => {
+    for (const auto of [true, false]) {
+      for (const autoplay of [true, false]) {
+        const h = harness({ auto_expand_embeds: auto, autoplay_on_click: autoplay });
+        const wrapper = h.card(url, true);
+        h.maybeResolveMusicPreviewMetadata(wrapper);
+        await h.wrapperState.get(wrapper).previewMetadataPromise;
+        await h.autoExpandWrapper(wrapper);
+        assert.equal(h.createdFrames.length, 0);
+        const button = wrapper.querySelector(".bilibili-inline-player__play");
+        assert.equal(button.type, "button");
+        const source = wrapper.querySelector(".bilibili-inline-player__footer-link").href;
+        button.click();
+        const frame = wrapper.querySelector("iframe");
+        assert.ok(frame, "the click itself inserts the player");
+        const params = new URL(frame.src).searchParams;
+        assert.equal(params.get(key), id);
+        assert.equal(params.get(flag) === "1", autoplay);
+        assert.equal(frame.allow.includes("autoplay"), autoplay);
+        assert.equal(frame.loading, autoplay ? "eager" : "lazy");
+        await button.click();
+        await h.autoExpandWrapper(wrapper);
+        assert.equal(h.createdFrames.length, 1);
+        assert.equal(wrapper.querySelector(".bilibili-inline-player__footer-link").href, source);
+        await wrapper.querySelector(".bilibili-inline-player__footer-button").click();
+        assert.equal(wrapper.querySelector("iframe"), null);
+        await wrapper.querySelector(".bilibili-inline-player__play").click();
+        assert.equal(wrapper.querySelector("iframe").src, frame.src);
+        assert.equal(h.opened.length, 0);
+      }
+    }
+  });
+}
+
+test("mobile music opens the HTTPS mobile player on activation", () => {
+  const h = harness({}, "iPhone");
+  const wrapper = h.card(music[0][0]);
+  wrapper.querySelector(".bilibili-inline-player__play").click();
+  assert.match(wrapper.querySelector("iframe").src, /^https:\/\/music\.163\.com\/m\/outchain\/player\?.*auto=1/u);
+});
+
+test("Zhihu source-only mode uses cooked text and one canonical link without a loading state", () => {
+  const h = harness({ enable_expand_reader: true, expand_reader_endpoint: "https://reader.example/read",
+    enable_zhihu_summary: false });
+  for (const url of ["https://www.zhihu.com/question/13", "https://www.zhihu.com/question/13/answer/15",
+    "https://zhuanlan.zhihu.com/p/17", "https://www.zhihu.com/answer/15"]) {
+    const parsed = h.parseBilibiliUrl(url + "?share=xyz");
+    const block = new Element("aside");
+    block.textContent = "一篇分享 - 知乎";
+    block.querySelector = () => ({ textContent: "帖子已有的说明" });
+    const wrapper = h.buildWrapper(h.buildMetadata(block, null, parsed));
+    const link = wrapper.querySelector(".bilibili-inline-player__zhihu-source");
+    assert.equal(link.href, url);
+    assert.match(link.rel, /noreferrer/u);
+    assert.equal(link.querySelector(".bilibili-inline-player__reading-title").textContent, "一篇分享");
+    assert.equal(link.querySelector(".bilibili-inline-player__reading-text").textContent, "帖子已有的说明");
+    assert.equal(wrapper.querySelector(".bilibili-inline-player__reading-status"), null);
+    assert.equal(h.createdFrames.length, 0);
+    block.textContent = "知乎安全验证";
+    block.querySelector = () => ({ textContent: "请求存在异常" });
+    const fallback = h.buildWrapper(h.buildMetadata(block, null, parsed));
+    assert.equal(fallback.querySelector(".bilibili-inline-player__reading-title").textContent, "#" + parsed.rawId);
+    assert.equal(fallback.querySelector(".bilibili-inline-player__reading-text"), null);
+  }
 });

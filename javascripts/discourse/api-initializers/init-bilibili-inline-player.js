@@ -2281,7 +2281,7 @@ function buildQQMusicIframeUrl(parsed, autoplay) {
   }
 
   if (parsed.idType === "id") {
-    return `https://i.y.qq.com/n2/m/outchain/player/index.html?songid=${parsed.itemId}&songtype=0`;
+    return `https://i.y.qq.com/n2/m/outchain/player/index.html?songid=${parsed.itemId}&songtype=0${autoplay ? "&autoplay=1" : ""}`;
   }
 
   const params = new URLSearchParams({
@@ -2800,10 +2800,11 @@ function shouldAutoExpandXiaohongshu(parsed) {
 }
 
 function shouldAutoExpandEmbed(parsed) {
-  // Bilibili players (including live) can start themselves on load. Keep the
-  // cover button until explicit activation, regardless of auto_expand_embeds.
+  // A preloaded music frame consumes the cover and loses the play gesture.
+  // Keep these players, like Bilibili, behind their own play button.
   return (
     parsed?.provider !== "bilibili" &&
+    !isMusicPlayer(parsed) &&
     getBooleanSetting("auto_expand_embeds", true) &&
     isKnownInlineKind(parsed)
   );
@@ -2968,11 +2969,11 @@ function getQQMusicFooterMeta() {
 }
 
 function isCompactQQMusic(parsed) {
-  return parsed.kind === "qqmusic" && parsed.mediaType === "song";
+  return parsed?.kind === "qqmusic" && parsed.mediaType === "song";
 }
 
-function isCompactAudio(parsed) {
-  return isCompactNetEase(parsed) || isCompactQQMusic(parsed);
+function isMusicPlayer(parsed) {
+  return parsed?.kind === "netease" || isCompactQQMusic(parsed);
 }
 
 function isCompactNetEase(parsed) {
@@ -3634,6 +3635,29 @@ function buildMetadata(target, fallbackAnchor, parsed, textToOmit = "") {
     };
   }
 
+  if (parsed.provider === "zhihu") {
+    // Use only text already cooked into this onebox or share segment. Never
+    // send the surrounding post to the reader or fetch a Zhihu page.
+    const label = normalizeTitleText(fallbackAnchor?.textContent);
+    const omit = URL_ONLY_TITLE_RE.test(label) ? label : textToOmit;
+    const title = extractTitle(target, fallbackAnchor, parsed, omit).replace(/[：:]+$/u, "").trim();
+    const description = normalizeTitleText(
+      target.querySelector(".onebox-body p, .onebox-body .onebox-description")?.textContent
+    );
+    const usable = (text) =>
+      !isGenericTitle(text) && !/https?:\/\/|安全验证|登录知乎|知乎登录|访问受限|请求存在异常|\b(?:403|Forbidden)\b/iu.test(text);
+
+    return {
+      parsed,
+      title: usable(title) ? title : getZhihuFallbackTitle(parsed),
+      sourceText: usable(description) && description !== title ? description.slice(0, 360) : "",
+      poster: "",
+      canonicalUrl: parsed.canonicalUrl,
+      metaLine: getMetaLine(parsed),
+      environmentRisk: { level: "none", message: "" },
+    };
+  }
+
   if (parsed.provider === "rdfz-blog") {
     /* Until the reader answers, the blog's own hostname is the only byline this
        forum page can honestly show. */
@@ -3814,6 +3838,7 @@ function updatePreviewCanonicalUrl(wrapper, canonicalUrl) {
 
   if (state?.parsed) {
     state.parsed.canonicalUrl = nextUrl;
+    state.canonicalUrl = nextUrl;
   }
 
   for (const link of wrapper.querySelectorAll(".bilibili-inline-player__footer-link")) {
@@ -3900,7 +3925,7 @@ function getLoadedFrameHeight(parsed) {
 
 function buildWrapper(metadata) {
   const wrapper = createElement("div", "bilibili-inline-player");
-  const compact = isCompactAudio(metadata.parsed);
+  const compact = isMusicPlayer(metadata.parsed);
 
   wrapper.dataset.bilibiliUrl = metadata.canonicalUrl;
   wrapper.dataset.bilibiliMeta = metadata.metaLine;
@@ -3941,7 +3966,39 @@ function buildWrapper(metadata) {
   return wrapper;
 }
 
+function buildZhihuSourceCard(wrapper, metadata) {
+  const link = createElement("a", "bilibili-inline-player__zhihu-source bilibili-inline-player__footer-link");
+  link.href = metadata.canonicalUrl;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer nofollow ugc";
+  const body = createElement("span", "bilibili-inline-player__reading-body");
+  const noTitle = isPlaceholderTitle(metadata.title, metadata.parsed);
+  const title = noTitle ? `#${metadata.parsed.rawId}` : metadata.title;
+  if (noTitle) {
+    body.classList.add("bilibili-inline-player__reading-body--id");
+  }
+  body.append(
+    createElement("span", "bilibili-inline-player__reading-badge", metadata.metaLine),
+    createElement("span", "bilibili-inline-player__reading-title", title)
+  );
+  if (metadata.sourceText) {
+    body.appendChild(createElement("span", "bilibili-inline-player__reading-text", metadata.sourceText));
+  }
+  link.append(body, createElement("span", "bilibili-inline-player__source-action", "打开原文 ↗"));
+  wrapper.appendChild(link);
+  wrapper.dataset.bilibiliLoaded = "1";
+  if (viewerIsStaff && !getExpandReaderEndpoint()) {
+    wrapper.appendChild(createElement("div", "bilibili-inline-player__reading-admin-hint",
+      getBackendConfigurationHint(metadata.parsed)));
+  }
+}
+
 function buildReadingCard(wrapper, metadata) {
+  if (metadata.parsed.provider === "zhihu" && !supportsExpandReader(metadata.parsed)) {
+    buildZhihuSourceCard(wrapper, metadata);
+    return;
+  }
+
   const body = createElement("div", "bilibili-inline-player__reading-body");
   const badge = createElement("span", "bilibili-inline-player__reading-badge", metadata.metaLine);
   const title = createElement("h3", "bilibili-inline-player__reading-title", metadata.title);
@@ -4020,8 +4077,11 @@ function getBackendConfigurationHint(parsed) {
     return "管理员提示：微信全文需要在主题设置中开启 enable_wechat_inline，并配置你自己的 wechat_ingest_endpoint 与 wechat_archive_origin。";
   }
 
+  if (parsed?.kind === "zhihu") {
+    return "管理员提示：知乎摘要需要支持官方摘要的 expand_reader_endpoint，并开启 enable_expand_reader 和 enable_zhihu_summary。";
+  }
+
   const readerKinds = {
-    zhihu: "enable_zhihu_summary",
     "rdfz-blog": "enable_rdfz_blog_inline",
   };
 
@@ -4036,31 +4096,31 @@ function getBackendConfigurationHint(parsed) {
 function buildCompactAudioCard(wrapper, metadata) {
   const body = createElement("div", "bilibili-inline-player__compact-body");
   const info = createElement("div", "bilibili-inline-player__compact-info");
-  const musicIcon = createElement("span", "bilibili-inline-player__music-icon", "♪");
-  const title = createElement("span", "bilibili-inline-player__compact-title", metadata.title);
+  const displayTitle = isPlaceholderTitle(metadata.title, metadata.parsed)
+    ? `#${metadata.parsed.itemId}`
+    : metadata.title;
+  const title = createElement("span", "bilibili-inline-player__compact-title", displayTitle);
   const badge = createElement("span", "bilibili-inline-player__compact-badge", metadata.metaLine);
-  const actions = createElement("div", "bilibili-inline-player__compact-actions");
   const playButton = createElement("button", "bilibili-inline-player__play bilibili-inline-player__play--compact");
   const playIcon = createElement("span", "bilibili-inline-player__play-icon");
   const playLabel = createElement("span", "bilibili-inline-player__play-label", getInitialButtonLabel(metadata.parsed));
 
   playButton.type = "button";
   playButton.setAttribute("aria-label", `${getInitialButtonLabel(metadata.parsed)}: ${metadata.title}`);
-  playButton.append(playIcon, playLabel);
+  const disc = createElement("span", "bilibili-inline-player__disc");
+  disc.appendChild(playIcon);
+  info.append(badge, title);
+  playButton.append(disc, info, playLabel);
   playButton.addEventListener("click", () => activatePlayer(wrapper));
-
-  info.append(musicIcon, title, badge);
-  actions.appendChild(playButton);
+  body.appendChild(playButton);
 
   if (getBooleanSetting("show_open_link", true)) {
     const link = createElement("a", "bilibili-inline-player__footer-link bilibili-inline-player__compact-link", getOpenLabel(metadata.parsed));
     link.href = metadata.canonicalUrl;
     link.target = "_blank";
     link.rel = "noopener nofollow ugc";
-    actions.appendChild(link);
+    body.appendChild(link);
   }
-
-  body.append(info, actions);
   wrapper.appendChild(body);
 }
 
@@ -4125,7 +4185,7 @@ function buildStandardCard(wrapper, metadata) {
     footerActions.appendChild(link);
   }
 
-  if (metadata.parsed.kind !== "video" && !isCompactAudio(metadata.parsed)) {
+  if (metadata.parsed.kind !== "video") {
     const footerMeta = createElement("div", "bilibili-inline-player__footer-meta", getFooterMeta(metadata.parsed));
     footerContent.appendChild(footerMeta);
   }
@@ -4517,7 +4577,19 @@ function buildLoadedFooter(wrapper) {
   const footerContent = createElement("div", "bilibili-inline-player__footer-content");
   const footerActions = createElement("div", "bilibili-inline-player__footer-actions");
 
-  if (!isCompactAudio(state.parsed)) {
+  if (isMusicPlayer(state.parsed)) {
+    const close = createElement("button", "bilibili-inline-player__footer-button", "停止并收起");
+    close.type = "button";
+    close.addEventListener("click", () => {
+      // Removing the frame also stops the provider's player.
+      wrapper.replaceChildren();
+      wrapper.dataset.bilibiliLoaded = "0";
+      wrapper.classList.add("bilibili-inline-player--compact-audio");
+      buildCompactAudioCard(wrapper, state);
+      wrapper.querySelector(".bilibili-inline-player__play")?.focus?.();
+    });
+    footerActions.appendChild(close);
+  } else {
     const footerMeta = createElement(
       "div",
       "bilibili-inline-player__footer-meta",
@@ -6219,13 +6291,13 @@ function renderLoadedPlayer(wrapper, iframeUrl, { allowAutoplay = false } = {}) 
     );
   }
 
-  iframe.src = iframeUrl;
-  iframe.loading = "lazy";
+  iframe.loading = allowAutoplay && isMusicPlayer(state.parsed) ? "eager" : "lazy";
   iframe.referrerPolicy = "strict-origin-when-cross-origin";
   iframe.allow = allowAutoplay
     ? "autoplay; fullscreen; picture-in-picture"
     : "fullscreen; picture-in-picture";
   iframe.allowFullscreen = true;
+  iframe.src = iframeUrl;
   iframe.title = wrapper.dataset.bilibiliTitle || getEmbedTitle(state.parsed);
 
   if (state.parsed.provider === "xiaohongshu") {
@@ -6279,59 +6351,19 @@ function renderLoadedPlayer(wrapper, iframeUrl, { allowAutoplay = false } = {}) 
   maybeAttachStuckHelpNotice(wrapper);
 }
 
-function maybeAutoEmbedFallbackMusicCard(wrapper) {
-  const state = wrapperState.get(wrapper);
-
-  if (!state?.parsed || wrapper.dataset.bilibiliLoaded === "1" || wrapper.dataset.bilibiliLoading === "1") {
-    return;
-  }
-
-  const fallbackAllowed =
-    (state.parsed.kind === "netease" && state.parsed.mediaType === "song") ||
-    (state.parsed.kind === "qqmusic" && state.parsed.mediaType === "song" && state.parsed.idType === "id");
-
-  if (!fallbackAllowed) {
-    return;
-  }
-
-  const iframeUrl = state.noAutoplayIframeUrl || state.standardIframeUrl || state.iframeUrl;
-
-  if (!iframeUrl) {
-    return;
-  }
-
-  renderLoadedPlayer(wrapper, iframeUrl);
-}
-
 function maybeResolveMusicPreviewMetadata(wrapper) {
   const state = wrapperState.get(wrapper);
-
-  if (!state?.parsed || !isCompactAudio(state.parsed) || state.previewMetadataPromise) {
+  if (
+    state?.parsed?.kind !== "qqmusic" || state.parsed.mediaType !== "song" ||
+    state.previewMetadataPromise || !isPlaceholderTitle(state.title, state.parsed)
+  ) {
     return;
   }
 
-  const currentTitle = wrapper.dataset.bilibiliTitle || state.title || "";
-
-  if (!isPlaceholderTitle(currentTitle, state.parsed)) {
-    return;
-  }
-
-  if (state.parsed.kind === "qqmusic" && state.parsed.mediaType === "song") {
-    state.previewMetadataPromise = fetchQQMusicSongInfo(state.parsed)
-      .then((song) => {
-        updateQQMusicPreviewMetadata(wrapper, song);
-      })
-      .catch(() => {
-        maybeAutoEmbedFallbackMusicCard(wrapper);
-      });
-    return;
-  }
-
-  if (state.parsed.kind === "netease" && state.parsed.mediaType === "song") {
-    state.previewMetadataPromise = Promise.resolve().then(() => {
-      maybeAutoEmbedFallbackMusicCard(wrapper);
-    });
-  }
+  // Metadata is optional. Its success or failure must never start a player.
+  state.previewMetadataPromise = fetchQQMusicSongInfo(state.parsed)
+    .then((song) => updateQQMusicPreviewMetadata(wrapper, song))
+    .catch(() => {});
 }
 
 function loadThemeModule(assetName, ready) {
@@ -6731,6 +6763,15 @@ async function activatePlayer(wrapper) {
   wrapper.classList.add("bilibili-inline-player--loading");
 
   setButtonLabel(wrapper, "加载中…");
+
+  // Music URLs are local and ready. Insert the official player synchronously
+  // during the trusted click, even if optional title enrichment is still pending.
+  if (isMusicPlayer(state?.parsed) && state.iframeUrl && !state.externalOnly) {
+    renderLoadedPlayer(wrapper, state.iframeUrl, {
+      allowAutoplay: getBooleanSetting("autoplay_on_click", true),
+    });
+    return;
+  }
 
   if (state?.resolvePromise) {
     await state.resolvePromise;

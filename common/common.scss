@@ -23,75 +23,13 @@
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.13);
 }
 
-/* ── NetEase provider overrides (standard cards) ── */
-
+/* Music controls share the surrounding theme's foreground and surface. */
 .bilibili-inline-player--netease {
-  --bili-card-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+  --music-accent: #c92b3c;
 }
-
-.bilibili-inline-player--netease .bilibili-inline-player__media {
-  background:
-    radial-gradient(circle at 18% 18%, rgb(255 255 255 / 0.08), transparent 34%),
-    linear-gradient(135deg, #231617 0%, #5b1218 48%, #1e0c10 100%);
-}
-
-.bilibili-inline-player--netease .bilibili-inline-player__play {
-  background: rgb(198 47 47 / 0.96);
-  box-shadow: 0 6px 18px rgb(198 47 47 / 0.32);
-}
-
-.bilibili-inline-player--netease .bilibili-inline-player__play:hover,
-.bilibili-inline-player--netease .bilibili-inline-player__play:focus-visible {
-  background: #b61f24;
-  box-shadow: 0 10px 24px rgb(198 47 47 / 0.38);
-}
-
-/* ── QQ Music provider overrides (standard cards) ── */
 
 .bilibili-inline-player--qqmusic {
-  --bili-card-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
-}
-
-.bilibili-inline-player--qqmusic .bilibili-inline-player__media {
-  background:
-    radial-gradient(circle at 18% 18%, rgb(255 255 255 / 0.08), transparent 34%),
-    linear-gradient(135deg, #0a1e14 0%, #0d3520 48%, #071a0e 100%);
-}
-
-.bilibili-inline-player--qqmusic .bilibili-inline-player__play {
-  background: rgb(49 194 124 / 0.96);
-  box-shadow: 0 6px 18px rgb(49 194 124 / 0.32);
-}
-
-.bilibili-inline-player--qqmusic .bilibili-inline-player__play:hover,
-.bilibili-inline-player--qqmusic .bilibili-inline-player__play:focus-visible {
-  background: #28a96e;
-  box-shadow: 0 10px 24px rgb(49 194 124 / 0.38);
-}
-
-/* ── Zhihu provider overrides ── */
-
-.bilibili-inline-player--zhihu {
-  --bili-card-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
-}
-
-.bilibili-inline-player--zhihu .bilibili-inline-player__media {
-  min-height: 5.5rem;
-  background:
-    radial-gradient(circle at 16% 20%, rgb(255 255 255 / 0.16), transparent 34%),
-    linear-gradient(135deg, #0b5ed7 0%, #1778f2 52%, #0a3f9e 100%);
-}
-
-.bilibili-inline-player--zhihu .bilibili-inline-player__play {
-  background: rgb(255 255 255 / 0.94);
-  color: #0b5ed7;
-  box-shadow: 0 6px 18px rgb(11 94 215 / 0.28);
-}
-
-.bilibili-inline-player--zhihu .bilibili-inline-player__play:hover,
-.bilibili-inline-player--zhihu .bilibili-inline-player__play:focus-visible {
-  background: #fff;
-  box-shadow: 0 10px 24px rgb(11 94 215 / 0.34);
+  --music-accent: #087751;
 }
 
 /* ── Xiaohongshu / RedNote provider overrides ── */
@@ -720,149 +658,132 @@
   color: var(--danger, #b5121b);
 }
 
-/* ═══════════════════════════════════════════════════
-   Compact audio card (NetEase single songs / programs)
-   Single-row unified dark card — Spotify/Discord style
-   ═══════════════════════════════════════════════════ */
-
-.bilibili-inline-player--compact-audio {
-  background:
-    radial-gradient(ellipse at 10% 50%, rgb(255 255 255 / 0.06), transparent 50%),
-    linear-gradient(135deg, #2d1519 0%, #4d1218 50%, #1e0c10 100%);
-  border-color: rgb(90 30 35 / 0.35);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+/* Source-only Zhihu links remain useful without a summary service. */
+.bilibili-inline-player--zhihu {
+  border-left-color: #2675e4;
+  box-shadow: none;
 }
 
-.bilibili-inline-player--compact-audio:hover {
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+.bilibili-inline-player--zhihu .bilibili-inline-player__reading-badge {
+  background: none;
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: color-mix(in srgb, #2575ed 62%, var(--bili-card-fg));
+}
+
+.bilibili-inline-player .bilibili-inline-player__zhihu-source {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  font-weight: 400;
+  color: var(--bili-card-fg);
+  text-decoration: none;
+}
+
+.bilibili-inline-player__zhihu-source .bilibili-inline-player__reading-body {
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+  gap: 0.2rem;
+}
+
+.bilibili-inline-player__reading-body--id .bilibili-inline-player__reading-title {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--bili-card-fg) 78%, var(--bili-card-bg));
+}
+
+.bilibili-inline-player__reading-body--id .bilibili-inline-player__reading-badge {
+  font-size: 1rem;
+}
+
+.bilibili-inline-player__zhihu-source .bilibili-inline-player__reading-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bilibili-inline-player__source-action {
+  flex: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: color-mix(in srgb, #2575ed 62%, var(--bili-card-fg));
+}
+
+/* A native button covers the whole track, apart from the independent link. */
+.bilibili-inline-player--compact-audio {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--music-accent) 4%, var(--bili-card-bg));
 }
 
 .bilibili-inline-player__compact-body {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.85rem 1.1rem;
-  min-height: 3.5rem;
 }
 
 .bilibili-inline-player__compact-info {
   display: flex;
-  align-items: center;
-  gap: 0.55rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
   min-width: 0;
   flex: 1;
 }
 
-.bilibili-inline-player__music-icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 8px;
-  background: rgb(255 255 255 / 0.1);
-  color: rgb(255 255 255 / 0.75);
-  font-size: 1.05rem;
-  line-height: 1;
-}
-
 .bilibili-inline-player__compact-title {
-  color: rgb(255 255 255 / 0.92);
-  font-size: 0.9rem;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
 }
 
-.bilibili-inline-player__compact-badge {
-  flex-shrink: 0;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.1);
-  color: rgb(255 255 255 / 0.6);
-  font-size: 0.72rem;
+.bilibili-inline-player__compact-badge,
+.bilibili-inline-player__play--compact .bilibili-inline-player__play-label {
+  color: color-mix(in srgb, var(--music-accent) 55%, var(--bili-card-fg));
+  font-size: 0.82rem;
+  line-height: 1.4;
   font-weight: 600;
-  white-space: nowrap;
 }
 
-.bilibili-inline-player__compact-actions {
-  flex-shrink: 0;
+.bilibili-inline-player__disc {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  background: var(--music-accent);
+  color: #fff;
+}
+
+.bilibili-inline-player__disc .bilibili-inline-player__play-icon {
+  margin-inline-start: 0.15rem;
+}
+
+.bilibili-inline-player__compact-body .bilibili-inline-player__compact-link {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  padding: 0 1rem;
+  min-height: 44px;
+  margin-inline-start: auto;
+  color: color-mix(in srgb, var(--bili-card-fg) 78%, var(--bili-card-bg));
+  text-decoration: none;
 }
 
-.bilibili-inline-player__play--compact {
-  position: relative;
-  min-height: 2.2rem;
-  padding: 0.5rem 1rem;
-  font-size: 0.84rem;
-  background: rgb(198 47 47 / 0.92);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
-}
-
-.bilibili-inline-player__play--compact:hover,
-.bilibili-inline-player__play--compact:focus-visible {
-  background: #b61f24;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.32);
-  transform: scale(1.04);
-}
-
-.bilibili-inline-player__compact-link {
-  color: rgb(255 255 255 / 0.5) !important;
-  font-size: 0.78rem !important;
-  transition: color 150ms ease;
-}
-
-.bilibili-inline-player__compact-link:hover {
-  color: rgb(255 255 255 / 0.8) !important;
-}
-
-/* ── QQ Music compact card overrides ── */
-
-.bilibili-inline-player--qqmusic.bilibili-inline-player--compact-audio {
-  background:
-    radial-gradient(ellipse at 10% 50%, rgb(255 255 255 / 0.06), transparent 50%),
-    linear-gradient(135deg, #0a1e14 0%, #0d3520 50%, #071a0e 100%);
-  border-color: rgb(30 90 50 / 0.35);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
-}
-
-.bilibili-inline-player--qqmusic.bilibili-inline-player--compact-audio:hover {
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
-}
-
-.bilibili-inline-player--qqmusic .bilibili-inline-player__play--compact {
-  background: rgb(49 194 124 / 0.92);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
-}
-
-.bilibili-inline-player--qqmusic .bilibili-inline-player__play--compact:hover,
-.bilibili-inline-player--qqmusic .bilibili-inline-player__play--compact:focus-visible {
-  background: #28a96e;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.32);
-  transform: scale(1.04);
-}
-
-/* ── Compact NetEase loaded state overrides ── */
-
-.bilibili-inline-player--qqmusic .bilibili-inline-player__footer {
-  padding: 0.5rem 0.85rem;
-}
-
-/* Loading state for compact card */
-.bilibili-inline-player--compact-audio.bilibili-inline-player--loading .bilibili-inline-player__play--compact {
-  pointer-events: none;
-  opacity: 0.75;
+.bilibili-inline-player__compact-body .bilibili-inline-player__compact-link:hover {
+  text-decoration: underline;
 }
 
 /* ═══════════════════════════════════════════════════
-   Standard card layout (bilibili video / bangumi / live / NetEase collection)
+   Standard card layout (bilibili video / bangumi / live)
    ═══════════════════════════════════════════════════ */
 
 /* ── Media area ── */
@@ -945,7 +866,32 @@
   transform: scale(0.97);
 }
 
-/* ── Loading state ── */
+/* Keep the whole title clickable, including in narrow post columns. */
+.bilibili-inline-player__compact-body .bilibili-inline-player__play--compact {
+  flex: 1 1 17rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  gap: 0.8rem;
+  border-radius: 0;
+  background: transparent;
+  color: var(--bili-card-fg);
+  box-shadow: none;
+  transform: none;
+  backdrop-filter: none;
+  text-align: start;
+  font-family: inherit;
+  white-space: normal;
+}
+
+.bilibili-inline-player__compact-body .bilibili-inline-player__play--compact:hover {
+  background: color-mix(in srgb, var(--music-accent) 7%, transparent);
+}
+
+.bilibili-inline-player__compact-body :focus-visible,
+.bilibili-inline-player__zhihu-source:focus-visible {
+  outline: 2px solid var(--music-accent, #2675e4);
+  outline-offset: -3px;
+}
 
 .bilibili-inline-player--loading .bilibili-inline-player__play {
   pointer-events: none;
@@ -1125,14 +1071,11 @@
   border: 0;
 }
 
-/* ── Compact NetEase loaded state (iframe replaces compact card) ── */
-
-.bilibili-inline-player--netease .bilibili-inline-player__frame-wrap--fixed {
-  border-radius: 0;
-}
-
-.bilibili-inline-player--netease .bilibili-inline-player__footer {
+.bilibili-inline-player--netease .bilibili-inline-player__footer,
+.bilibili-inline-player--qqmusic .bilibili-inline-player__footer {
   padding: 0.5rem 0.85rem;
+  flex-direction: row;
+  align-items: center;
 }
 
 /* ── Mobile ── */
@@ -1192,27 +1135,20 @@
     width: 100%;
     justify-content: flex-start;
   }
+}
 
-  /* Compact audio mobile */
-  .bilibili-inline-player__compact-body {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.65rem;
-    padding: 0.75rem 0.9rem;
+@media (max-width: 480px) {
+  .bilibili-inline-player__compact-body .bilibili-inline-player__play--compact {
+    flex-basis: 100%;
+    padding-bottom: 0.3rem;
   }
 
-  .bilibili-inline-player__compact-info {
-    width: 100%;
+  .bilibili-inline-player__zhihu-source {
+    flex-wrap: wrap;
   }
 
-  .bilibili-inline-player__compact-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .bilibili-inline-player__play--compact {
-    flex: 1;
-    justify-content: center;
+  .bilibili-inline-player__zhihu-source .bilibili-inline-player__reading-body {
+    flex-basis: 13rem;
   }
 }
 

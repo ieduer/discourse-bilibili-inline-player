@@ -880,3 +880,19 @@ behind, no import error; `50/50` tests passing; accepted browser controls as rec
 above; and reader Worker version `b5d4ccac-b84a-4c5c-8716-4d20f4691689` through
 deployment `d5d9d4f0-9a6d-4a6c-b301-c185dfea6bc0`. Revalidate live state rather than
 copying this receipt.
+
+## 0.22.0 Music activation and Zhihu source cards
+
+Music frames wait for the native play button even when automatic expansion
+is enabled or optional metadata is missing. On desktop and mobile, check the
+title click, keyboard activation, one player, autoplay permission and the
+source link. Stopping removes the frame and returns focus to the button.
+Playback remains subject to the provider and the browser.
+
+A source-only Zhihu release keeps `enable_zhihu_summary=false` while retaining
+the reader for other providers. Verify existing question, answer and article
+links, no iframe, no summary requests and no loading/error state. The full
+summary release still requires exact-ID official API acceptance. Do not
+activate an older Worker to refresh the source-only cards. Roll back a theme
+change through a reviewed revert of the accepted component and the normal
+CI and guarded import process. Keep a failing summary provider off.
