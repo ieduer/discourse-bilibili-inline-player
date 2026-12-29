@@ -896,3 +896,15 @@ summary release still requires exact-ID official API acceptance. Do not
 activate an older Worker to refresh the source-only cards. Roll back a theme
 change through a reviewed revert of the accepted component and the normal
 CI and guarded import process. Keep a failing summary provider off.
+
+## 0.22.1 Music players on post redraw
+
+In Brave, click an inline NetEase share in a post, then trigger a local
+redecoration of the same cooked post without saving an edit. Check that the
+iframe has the same contentWindow, with no second player request. Repeat after
+stopping and check that the card stays closed. Navigation, a different track
+or a different post should leave no player behind. Verify the same behavior
+with a QQ Music song and a cached NetEase short link in a controlled fixture.
+Browsers without Element.moveBefore keep the original click-only behavior.
+The component has no persistent playback history. Roll back through a tested
+revert to 0.22.0 and the normal guarded import, preserving effective settings.

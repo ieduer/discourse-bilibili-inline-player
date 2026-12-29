@@ -2,6 +2,14 @@
 
 Last reviewed: 2026-12-29 (UTC)
 
+## 0.22.1 Music players on post redraw
+
+- A redraw of the same post can discard the clicked player and show the play
+  button again. Preserve the existing frame using state-preserving DOM moves
+  where supported. No autoplay request is issued by the redraw itself.
+- The previous release is 0.22.0 at `484e169`. The operator records installation
+  and real-post acceptance separately.
+
 ## 0.22.0 Music activation and Zhihu links
 
 - NetEase and QQ Music players wait for explicit activation. Title lookup and

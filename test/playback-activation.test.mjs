@@ -28,7 +28,22 @@ class Element {
     };
   }
   get childElementCount() { return this.children.length; }
-  append(...children) { this.children.push(...children); }
+  append(...children) {
+    for (const child of children) { child.parentElement = this; }
+    this.children.push(...children);
+  }
+  matches(selector) { return selector === ".cooked" && this.className === "cooked"; }
+  closest(selector) { return this.matches(selector) ? this : this.parentElement?.closest(selector); }
+  remove() {
+    const siblings = this.parentElement.children;
+    siblings.splice(siblings.indexOf(this), 1);
+    this.parentElement = null;
+  }
+  moveBefore(child, reference) {
+    child.remove();
+    child.parentElement = this;
+    this.children.splice(reference ? this.children.indexOf(reference) : this.children.length, 0, child);
+  }
   appendChild(child) { this.append(child); return child; }
   prepend(child) { this.children.unshift(child); }
   replaceChildren(...children) { this.children = children; }
@@ -50,7 +65,7 @@ function harness(settings = {}, userAgent = "") {
   const createdFrames = [];
   const opened = [];
   const context = {
-    URL, URLSearchParams, console, settings, navigator: { userAgent },
+    URL, URLSearchParams, console, settings, queueMicrotask, navigator: { userAgent },
     ...documentPreviewBindings,
     apiInitializer: (callback) => callback,
     document: {
@@ -68,7 +83,7 @@ function harness(settings = {}, userAgent = "") {
       fetchVideoInfo = async () => { throw new Error("Fixture metadata unavailable"); };
       fetchQQMusicSongInfo = async () => { throw new Error("No metadata"); };
       globalThis.api = { maybeResolveMusicPreviewMetadata, getFallbackTitle, buildMetadata, buildWrapper, buildIframeUrl, buildNoAutoplayIframeUrl,
-        parseBilibiliUrl, autoExpandWrapper, wrapperState };
+        parseBilibiliUrl, autoExpandWrapper, wrapperState, preserveMusicOnRedraw };
     `), context);
   function card(url, placeholder = false) {
     const parsed = context.api.parseBilibiliUrl(url);
@@ -209,6 +224,64 @@ for (const [url, flag, key, id] of music) {
     }
   });
 }
+
+function redrawFixture() {
+  const h = harness();
+  const post = {};
+  const parent = new Element("div");
+  parent.isConnected = true;
+  function decorate(tracks, model = post) {
+    const root = new Element("div");
+    root.className = "cooked";
+    root.append(...tracks.map((track) => h.card(music[track][0])));
+    const cleanup = h.preserveMusicOnRedraw(root, model, false);
+    parent.append(root);
+    root.isConnected = true;
+    return { root, teardown() { cleanup(); root.remove(); root.isConnected = false; } };
+  }
+  return { ...h, parent, decorate };
+}
+
+test("same-post redraw keeps the activated frame, including duplicate song slots", async () => {
+  const h = redrawFixture();
+  let view = h.decorate([0, 0, 6]);
+  const playing = view.root.children.slice(1);
+  playing.forEach((card) => card.querySelector("button").click());
+  const frames = [...h.createdFrames];
+  for (let i = 0; i < 3; i++) {
+    view.teardown();
+    view = h.decorate([0, 0, 6]);
+    await Promise.resolve();
+    assert.equal(view.root.children[0].querySelector("iframe"), null);
+    assert.equal(view.root.children[1].querySelector("iframe"), frames[0]);
+    assert.equal(view.root.children[2].querySelector("iframe"), frames[1]);
+    assert.equal(h.parent.children.length, 1);
+    assert.equal(h.createdFrames.length, 2);
+  }
+  playing.forEach((card) => card.querySelector("button").click());
+  view.teardown();
+  view = h.decorate([0, 0, 6]);
+  await Promise.resolve();
+  assert.equal(h.parent.querySelectorAll("iframe").length, 0);
+  assert.equal(h.createdFrames.length, 2);
+});
+
+test("navigation, ambiguous duplicates, track or post changes cannot revive playback", async () => {
+  for (const change of ["leave", "post", "track", "duplicates", "unsupported"]) {
+    const h = redrawFixture();
+    if (change === "unsupported") { h.parent.moveBefore = undefined; }
+    const view = h.decorate([0]);
+    view.root.querySelector("button").click();
+    view.teardown();
+    if (change !== "leave") {
+      h.decorate(change === "track" ? [2] : change === "duplicates" ? [0, 0] : [0],
+        change === "post" ? {} : undefined);
+    }
+    await Promise.resolve();
+    assert.equal(h.parent.querySelectorAll("iframe").length, 0, change);
+    assert.equal(h.createdFrames.length, 1);
+  }
+});
 
 test("mobile music opens the HTTPS mobile player on activation", () => {
   const h = harness({}, "iPhone");

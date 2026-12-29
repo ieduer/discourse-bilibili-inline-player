@@ -7311,6 +7311,84 @@ function replaceCandidates(candidates, insertionCursors = null) {
   );
 }
 
+// PostCookedHtml runs decorator cleanup just before replacing .cooked, even
+// for the same post. Removing an iframe or re-inserting it with appendChild
+// destroys its browsing context. Only move an already playing card, never
+// create a player or replay a click to restore one.
+const musicPostRoots = new WeakMap();
+
+function musicSlots(root) {
+  const slots = new Map();
+  for (const card of root.querySelectorAll(".bilibili-inline-player")) {
+    const state = wrapperState.get(card);
+    if (!isMusicPlayer(state?.parsed) || !state.iframeUrl || card.closest(".cooked") !== root) {
+      continue;
+    }
+    const group = slots.get(state.iframeUrl) || [];
+    group.push(card);
+    slots.set(state.iframeUrl, group);
+  }
+  return slots;
+}
+
+function preserveMusicOnRedraw(root, post, hasShortLinks) {
+  if (!post || !root.matches?.(".cooked")) {
+    return;
+  }
+  musicPostRoots.set(root, post);
+  return () => {
+    const parent = root.parentElement;
+    if (!root.isConnected || !parent?.moveBefore) {
+      return;
+    }
+
+    const playing = [];
+    for (const [url, cards] of musicSlots(root)) {
+      cards.forEach((card, index) => {
+        if (card.dataset.bilibiliLoaded === "1" && card.querySelector("iframe")) {
+          parent.moveBefore(card, null);
+          playing.push({ card, url, index, count: cards.length });
+        }
+      });
+    }
+    if (!playing.length) {
+      return;
+    }
+
+    const restore = () => {
+      try {
+        const roots = Array.from(parent.children).filter((child) => musicPostRoots.get(child) === post);
+        if (root.isConnected || !parent.isConnected || roots.length !== 1) {
+          return;
+        }
+        const slots = musicSlots(roots[0]);
+        for (const { card, url, index, count } of playing) {
+          const group = slots.get(url);
+          const next = group?.[index];
+          if (group?.length === count && card.parentElement === parent &&
+              card.dataset.bilibiliLoaded === "1" && !next.querySelector("iframe")) {
+            next.parentElement.moveBefore(card, next);
+            next.remove();
+          }
+        }
+      } finally {
+        // A different post, changed track, or navigation ends playback.
+        for (const { card } of playing) {
+          if (card.parentElement === parent) {
+            card.remove();
+          }
+        }
+      }
+    };
+    // Cached short links finish in promise callbacks. Never wait for a fetch.
+    if (hasShortLinks) {
+      window.setTimeout(restore, 0);
+    } else {
+      queueMicrotask(restore);
+    }
+  };
+}
+
 export default apiInitializer((api) => {
   if (!getBooleanSetting("enabled", true)) {
     return;
@@ -7379,18 +7457,29 @@ export default apiInitializer((api) => {
       ].map((candidate) => candidate.target).concat(documentTargets)
     );
 
-    void replaceCandidates([
+    const candidates = [
       ...oneboxCandidates,
       ...standaloneCandidates,
       ...visibleUrlCandidates,
       ...ebookAttachmentCandidates,
       ...iframeCandidates,
       ...embedTextCandidates,
-    ], insertionCursors);
+    ];
+    void replaceCandidates(candidates, insertionCursors);
+    const musicCleanup = candidates.some(({ parsed, shortUrl }) => isMusicPlayer(parsed) || shortUrl)
+      ? preserveMusicOnRedraw(element, helper?.model, candidates.some((item) => item.shortUrl))
+      : undefined;
 
     /* Office cards keep the original attachment line and are inserted after
        it; the returned cleanup cancels any preview when Discourse re-renders
        or removes this post. */
-    return placeDocumentCards(documentCandidates, { host: documentPreviewHost, helper }) || undefined;
+    const documentCleanup = placeDocumentCards(documentCandidates, { host: documentPreviewHost, helper });
+    if (!musicCleanup) {
+      return documentCleanup || undefined;
+    }
+    return () => {
+      documentCleanup?.();
+      musicCleanup();
+    };
   });
 });
