@@ -838,3 +838,17 @@ test("errors from the layer carry a code", () => {
   assert.equal(new DocumentPreviewError("TIMEOUT").code, "TIMEOUT");
   assert.equal(typeof createDocumentCard, "function");
 });
+
+test("WPS short links show the matching upload name without trusting the label for type", () => {
+  const doc = new FakeDocument(BASE);
+  const root = cooked(doc,
+    ["p", {}, attachment("/uploads/short-url/key.WPS", "作业.wps")],
+    ["p", {}, attachment("/uploads/short-url/key.et", "假名.wps")],
+    ["p", {}, attachment("/uploads/short-url/key.pdf", "假名.wps")]
+  );
+  const items = collectDocumentCandidates(root, { host: makeHost(doc), limit: 5 });
+  assert.deepEqual(items.map(({ attachment: a }) => [a.format, a.filename]), [["wps", "作业.wps"], ["et", "key.et"]]);
+  for (const ext of ["wps", "wpt", "et", "ett", "dps", "dpt"]) {
+    assert.equal(parseDocumentAttachmentUrl("/uploads/a." + ext, BASE).supported, true);
+  }
+});

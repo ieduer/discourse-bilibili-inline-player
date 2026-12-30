@@ -29,12 +29,20 @@ export const STRINGS = Object.freeze({
   emptySheet: "此工作表没有数据。",
   formulaNote: "显示的是文件保存时的计算结果；预览不会重新计算公式，也不是可编辑的 Excel。",
   pptxNote: "静态幻灯片预览：动画、切换效果、音频和视频不播放。",
+  outlineNote: "仅显示幻灯片大纲，文本框、图片和版式请下载查看。",
+  textNote: "仅显示正文文字，图片和原始排版请下载查看。",
   docxNote: "阅读视图：保留标题、列表、表格、链接和图片；页面版式、字体、页眉页脚、公式和图表不保证还原。",
   truncatedDocument: "文档较长，预览只显示前面部分；完整内容请下载原文件。",
   omittedImage: "［图片未显示］",
 });
 
 export const FORMAT_LABELS = Object.freeze({
+  wps: "WPS 文字",
+  wpt: "WPS 文字模板",
+  et: "WPS 表格",
+  ett: "WPS 表格模板",
+  dps: "WPS 演示",
+  dpt: "WPS 演示模板",
   docx: "Word 文档",
   xlsx: "Excel 工作簿",
   xls: "Excel 97–2003 工作簿",

@@ -1,3 +1,4 @@
+import { readWps } from "./wps.mjs";
 import { convertDocx } from "./docx.mjs";
 import { createDeadline, PreviewError } from "./errors.mjs";
 import { repackage, sanitizeOoxmlPackage } from "./package.mjs";
@@ -61,7 +62,22 @@ export async function handlePreviewRequest(request) {
     throw new PreviewError("CORRUPT", "Empty file");
   }
 
-  switch (request.format) {
+  let format = request.format;
+  if (format === "wps" || format === "wpt") {
+    if (hasMagic(bytes, CFB_MAGIC)) {
+      return { result: readWps(bytes, limits, checkDeadline), transfer: [] };
+    }
+    format = "docx";
+  } else if (format === "et" || format === "ett") {
+    format = hasMagic(bytes, CFB_MAGIC) ? "xls" : "xlsx";
+  } else if (format === "dps" || format === "dpt") {
+    if (hasMagic(bytes, CFB_MAGIC)) {
+      return { result: readWps(bytes, limits, checkDeadline, true), transfer: [] };
+    }
+    format = "pptx";
+  }
+
+  switch (format) {
     case "docx": {
       assertZip(bytes);
       const sanitized = sanitizeOoxmlPackage(bytes, "docx", limits, checkDeadline);

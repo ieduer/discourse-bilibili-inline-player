@@ -239,3 +239,83 @@ test("the worker rejects requests from an unknown protocol or without limits", a
   const noLimits = await worker.request("docx", readFixture("sample.docx"), { maxRows: 0 });
   assert.equal(noLimits.message.error.code, "PARSE_FAILED");
 });
+
+test("WPS family routes only matching packages to existing converters", async () => {
+  for (const [ext, kind] of [["wps", "docx"], ["wpt", "docx"], ["et", "xls"], ["ett", "xlsx"], ["dps", "pptx"], ["dpt", "pptx"]]) {
+    const { message } = await worker.request(ext, readFixture("sample." + kind));
+    assert.equal(message.result?.format, kind, ext);
+  }
+  for (const ext of ["wps", "dps", "et"]) {
+    assert.equal((await worker.request(ext, new Uint8Array([1, 2]))).message.ok, false);
+  }
+});
+
+// Two synthetic 4096-byte streams, one directory sector and one FAT sector.
+function compound(streams) {
+  const buf = Buffer.alloc(19 * 512);
+  buf.write("d0cf11e0a1b11ae1", 0, "hex");
+  for (const [offset, n] of [[24, 62], [26, 3], [28, 65534], [30, 9], [32, 6]]) buf.writeUInt16LE(n, offset);
+  buf.fill(255, 76, 1024);
+  for (const [offset, n] of [[44, 1], [48, 1], [56, 4096], [60, -2], [68, -2], [76, 0], [512, -3], [516, -2]]) buf.writeInt32LE(n, offset);
+  for (let i = 2; i < 18; i++) buf.writeInt32LE(i === 9 || i === 17 ? -2 : i + 1, 512 + i * 4);
+  ["Root Entry", ...Object.keys(streams)].forEach((name, i) => {
+    const p = 1024 + i * 128;
+    buf.write(name, p, "utf16le");
+    buf.writeUInt16LE(2 * name.length + 2, p + 64);
+    buf[p + 66] = i ? 2 : 5;
+    buf[p + 67] = 1;
+    buf.fill(255, p + 68, p + 80);
+    if (i === 0) buf.writeInt32LE(1, p + 76);
+    if (i === 1) buf.writeInt32LE(2, p + 72);
+    buf.writeInt32LE(i ? 2 + 8 * (i - 1) : -2, p + 116);
+    if (i) {
+      buf.writeInt32LE(4096, p + 120);
+      streams[name].copy(buf, 1536 + (i - 1) * 4096);
+    }
+  });
+  return buf;
+}
+
+test("binary WPS reads only main story and field results, rejecting encryption and broken pieces", async () => {
+  const word = Buffer.alloc(4096);
+  const table = Buffer.alloc(21);
+  const story = "正文\r<test>\x13private\x14结果\x15";
+  for (const [p, n] of [[0, 0xa5ec], [2, 193], [32, 14], [62, 22], [76, story.length], [422, 21]]) word.writeUInt16LE(n, p);
+  word.write(story + "omitted", 1024, "utf16le");
+  table[0] = 2;
+  table[1] = 16;
+  table[9] = story.length + 7;
+  table.writeUInt32LE(1024, 15);
+  const run = async () => (await worker.request("wps", compound({ WordDocument: word, "0Table": table }))).message;
+  assert.equal((await run()).result?.text, "正文\n<test>结果");
+  word[11] = 1;
+  assert.equal((await run()).error.code, "ENCRYPTED");
+  word[11] = 0;
+  table.writeUInt32LE(4094, 15);
+  assert.equal((await run()).ok, false);
+});
+
+test("binary DPS outline excludes speaker notes", async () => {
+  function record(type, body, instance = 0) {
+    const header = Buffer.alloc(8);
+    header.writeUInt16LE(instance << 4);
+    header.writeUInt16LE(type, 2);
+    header.writeUInt32LE(body.length, 4);
+    return Buffer.concat([header, body]);
+  }
+  const user = Buffer.alloc(24);
+  user.writeUInt32LE(0xe391c05f, 12);
+  user.writeUInt32LE(512, 16);
+  const data = Buffer.alloc(1024);
+  const list = text => Buffer.concat([record(1011, Buffer.alloc(20)), record(4000, Buffer.from(text, "utf16le"))]);
+  record(1000, Buffer.concat([record(4080, list("标题")), record(4080, list("private"), 2)])).copy(data);
+  const directory = Buffer.alloc(8);
+  directory.writeUInt32LE(0x100001);
+  record(6002, directory).copy(data, 400);
+  const edit = Buffer.alloc(28);
+  edit.writeUInt32LE(400, 12);
+  edit.writeUInt32LE(1, 16);
+  record(4085, edit).copy(data, 512);
+  const { message } = await worker.request("dps", compound({ "Current User": user, "PowerPoint Document": data }));
+  assert.equal(message.result?.text, "1\n标题");
+});

@@ -254,7 +254,13 @@ export function createDocumentCard({ attachment, sizeText, host, externalDecisio
 
       openPanel();
 
-      if (attachment.format === "pptx") {
+      if (result.format === "text") {
+        const article = element(doc, "article", "rich-embeds-document__docx", result.text);
+        article.style.whiteSpace = "pre-wrap";
+        article.style.overflowWrap = "anywhere";
+        viewport.replaceChildren(article);
+        rendered = { notices: [result.outline ? STRINGS.outlineNote : STRINGS.textNote], dispose() {} };
+      } else if (result.format === "pptx") {
         setState("loading", STRINGS.loadingRenderer);
         rendered = await renderPptx(result, viewport, {
           doc,
@@ -262,7 +268,7 @@ export function createDocumentCard({ attachment, sizeText, host, externalDecisio
           limits: host.limits.worker,
           signal: current.signal,
         });
-      } else if (attachment.format === "docx") {
+      } else if (result.format === "docx") {
         setState("loading", STRINGS.rendering);
         rendered = renderDocx(result, viewport, {
           doc,

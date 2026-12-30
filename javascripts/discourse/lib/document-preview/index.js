@@ -2,7 +2,7 @@
 // calls collectDocumentCandidates() and placeDocumentCards() from its cooked
 // decorator; everything format- and provider-specific lives in this folder.
 import { CARD_CLASS, createDocumentCard } from "./card.js";
-import { parseDocumentAttachmentUrl, readAttachmentSizeText } from "./formats.js";
+import { displayFilename, parseDocumentAttachmentUrl, readAttachmentSizeText } from "./formats.js";
 import {
   buildTrustedOrigins,
   evaluateExternalViewer,
@@ -149,6 +149,14 @@ export function collectDocumentCandidates(element, { host, limit, usedSlots = 0 
 
     if (!attachment) {
       continue;
+    }
+
+    // Short upload URLs contain an opaque key. Use a matching original
+    // name for display only, never to select a parser or change the URL.
+    const label = displayFilename(anchor.textContent);
+    if (attachment.pathname.includes("/uploads/short-url/") &&
+        !/[\\/]/u.test(label) && label.toLowerCase().endsWith("." + attachment.format)) {
+      attachment.filename = label;
     }
 
     // Cards are blocks: after the anchor's paragraph, or directly after the

@@ -42,7 +42,7 @@ ebook_reader_height:
 enable_office_preview:
   default: true
   type: bool
-  description: Show a preview card for uploaded DOCX, XLSX, XLS, and PPTX attachments. Files load only after a reader clicks Preview, are parsed in the reader's browser, and are never sent to a third party. Legacy DOC/PPT and macro-enabled files are labelled unsupported. Disable to leave Office attachments as plain links.
+  description: Show a preview card for uploaded WPS/WPT, ET/ETT, DPS/DPT, DOCX, XLSX, XLS, and PPTX attachments. Files load only after a reader clicks Preview, are parsed in the reader's browser, and are never sent to a third party. Legacy DOC/PPT and macro-enabled files are labelled unsupported. Disable to leave Office attachments as plain links.
 
 office_preview_max_size_mb:
   default: 20

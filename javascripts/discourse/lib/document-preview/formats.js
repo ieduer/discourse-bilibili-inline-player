@@ -2,6 +2,12 @@
 // are deliberately absent: PDF belongs to Discourse's official PDF Previews
 // component and ebooks to the Foliate reader in this component.
 export const DOCUMENT_FORMATS = Object.freeze({
+  wps: Object.freeze({ id: "wps", badge: "WPS", engine: "worker", supported: true }),
+  wpt: Object.freeze({ id: "wpt", badge: "WPT", engine: "worker", supported: true }),
+  et: Object.freeze({ id: "et", badge: "ET", engine: "worker", supported: true }),
+  ett: Object.freeze({ id: "ett", badge: "ETT", engine: "worker", supported: true }),
+  dps: Object.freeze({ id: "dps", badge: "DPS", engine: "worker", supported: true }),
+  dpt: Object.freeze({ id: "dpt", badge: "DPT", engine: "worker", supported: true }),
   docx: Object.freeze({ id: "docx", badge: "DOCX", engine: "worker", supported: true }),
   xlsx: Object.freeze({ id: "xlsx", badge: "XLSX", engine: "worker", supported: true }),
   xls: Object.freeze({ id: "xls", badge: "XLS", engine: "worker", supported: true }),
